@@ -17,10 +17,13 @@ main{padding:20px 24px 40px;max-width:1600px;margin:auto}.toolbar{display:flex;g
 .switch button,.select, .search{background:#ffffff;color:var(--text);border:1px solid #cbd5e3;border-radius:8px;padding:9px 12px}
 .switch button{border:0;cursor:pointer;font-weight:700;white-space:nowrap;font-size:11px;padding:9px 12px}.switch button.active{background:var(--yellow);color:#26334a}
 .select{min-width:115px}.search{min-width:230px;outline:none}.hint{color:var(--muted);font-size:11px}
-.kpis{display:grid;grid-template-columns:repeat(5,minmax(140px,1fr));gap:10px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(130px,1fr));gap:10px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px 16px;min-height:112px;box-shadow:0 2px 8px rgba(28,45,75,.035)}
 .kpi .label{color:#647895;text-transform:uppercase;font-size:10px;letter-spacing:.08em;font-weight:800}.kpi .value{font-size:27px;font-weight:850;margin:7px 0 2px}.kpi .note{font-size:11px;color:var(--muted)}
 .kpi.primary .value{color:var(--yellow)}.kpi.good .value{color:var(--green)}.kpi.warn .value{color:var(--red)}
+.kpi-edit{display:block;width:100%;max-width:100%;box-sizing:border-box;margin:7px 0 2px;padding:4px 6px;border:1px solid #cbd5e3;border-radius:7px;background:#fff;color:var(--text);font-size:22px;font-weight:850;font-family:inherit;outline:none}
+.kpi-edit:focus{border-color:var(--yellow);box-shadow:0 0 0 2px rgba(240,190,40,.18)}
+.kpi-edit::placeholder{color:#a3adbd;font-size:14px;font-weight:600}
 .section-head{display:flex;justify-content:space-between;align-items:end;margin:24px 0 10px;gap:10px;flex-wrap:wrap}.section-head h2{font-size:16px;margin:0}.section-head p{color:var(--muted);font-size:11px;margin:0}
 .columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(28,45,75,.035)}.panel-title{padding:14px 16px;border-bottom:1px solid var(--line);font-weight:800;display:flex;justify-content:space-between}
 .rank-row{display:grid;grid-template-columns:26px minmax(0,1fr) 70px;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid #edf0f5}.rank-row:last-child{border:0}.rank-no{color:var(--muted);font-weight:800}.rank-name{font-weight:700;font-size:12px}.rank-meta{font-size:10px;color:var(--muted)}.rank-value{text-align:right;font-weight:850;color:var(--yellow)}
@@ -294,6 +297,9 @@ refreshPoloOptions();refreshPoloFilter();
 function filtered(){return DATA.filter(x=>(operation==='TODAS'||x.operacao===operation)&&(selectedPolo==='TODOS'||x.nome===selectedPolo)&&(`${x.nome} ${x.codigo}`.toLowerCase().includes(query.toLowerCase())));}
 function totals(a){return a.reduce((s,x)=>({base:s.base+x.base,sim:s.sim+x.sim,nao:s.nao+x.nao,decidir:s.decidir+x.decidir,nao_resp:s.nao_resp+x.nao_resp}),{base:0,sim:0,nao:0,decidir:0,nao_resp:0});}
 function kpi(label,value,note,cls=''){return `<div class="kpi ${cls}"><div class="label">${label}</div><div class="value">${value}</div><div class="note">${note}</div></div>`}
+const UNIASSELVI_BENCHMARK_KEY='uniasselvi_percent_reference_v1';
+const escapeAttr=v=>String(v??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function savedUniasselviBenchmark(){try{return localStorage.getItem(UNIASSELVI_BENCHMARK_KEY)||''}catch(e){return ''}}
 function addTotals(a,b){
  return {base:a.base+b.base,sim:a.sim+b.sim,nao:a.nao+b.nao,decidir:a.decidir+b.decidir,nao_resp:a.nao_resp+b.nao_resp};
 }
@@ -311,7 +317,8 @@ function renderKpis(a){
  kpi('Base total',fmt(t.base),baseNote),
  kpi('Respostas SIM',fmt(t.sim),'Soma das confirmações recebidas','good'),
  kpi('Decidir depois',fmt(t.decidir),pct(t.base?t.decidir/t.base:0)+' da base'),
- kpi('Não respondido',fmt(t.nao_resp),pct(t.base?t.nao_resp/t.base:0)+' da base','warn')
+ kpi('Não respondido',fmt(t.nao_resp),pct(t.base?t.nao_resp/t.base:0)+' da base','warn'),
+ `<div class="kpi"><div class="label">% UNIASSELVI</div><input class="kpi-edit" id="uniasselviBenchmark" type="text" inputmode="decimal" maxlength="8" aria-label="Percentual UNIASSELVI editável" placeholder="Ex.: 72,50%" value="${escapeAttr(savedUniasselviBenchmark())}"><div class="note">Percentual de referência · editável</div></div>`
  ].join('');
 }
 function rankPanel(a,kind){let sorted=[...a].sort((x,y)=>x.pct_sim-y.pct_sim);if(kind==='best')sorted=sorted.reverse().slice(0,10);else sorted=sorted.slice(0,10);
@@ -613,6 +620,11 @@ document.getElementById('states').addEventListener('click',async e=>{
   area.focus();area.select();button.textContent='SELECIONE E COPIE';
  }
  setTimeout(()=>button.textContent='COPIAR MENSAGEM',1800);
+});
+document.getElementById('kpis').addEventListener('input',e=>{
+ const input=e.target.closest('#uniasselviBenchmark');
+ if(!input)return;
+ try{localStorage.setItem(UNIASSELVI_BENCHMARK_KEY,input.value)}catch(err){}
 });
 document.getElementById('states').addEventListener('input',handleProjectionDateChange);
 document.getElementById('states').addEventListener('change',handleProjectionDateChange);
