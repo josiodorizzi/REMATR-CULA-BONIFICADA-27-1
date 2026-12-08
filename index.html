@@ -305,9 +305,10 @@ function renderKpis(a){
   t=addTotals(opI,opII);
  }else{t=totals(a);}
  const origem=operation==='TODAS'?'Soma Operação I + Operação II':'Operação selecionada';
+ const baseNote=operation==='TODAS'?'Soma OP I + OP II':operation==='OP I'?'Base da Operação I':'Base da Operação II';
  document.getElementById('kpis').innerHTML=[
  kpi('Taxa de SIM',pct(t.base?t.sim/t.base:0),origem,'primary'),
- kpi('Base total',fmt(t.base),'Soma OP I + OP II'),
+ kpi('Base total',fmt(t.base),baseNote),
  kpi('Respostas SIM',fmt(t.sim),'Soma das confirmações recebidas','good'),
  kpi('Decidir depois',fmt(t.decidir),pct(t.base?t.decidir/t.base:0)+' da base'),
  kpi('Não respondido',fmt(t.nao_resp),pct(t.base?t.nao_resp/t.base:0)+' da base','warn')
