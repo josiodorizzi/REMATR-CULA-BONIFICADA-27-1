@@ -228,30 +228,13 @@ footer{font-size:12px}
 
 
 /* MÉDIA DE REFERÊNCIA UNIASSELVI — valor editável por visão */
-.benchmark-control{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;background:#fff9e8;border:1px solid #efd77d;border-radius:10px;min-height:42px}
-.benchmark-copy{display:flex;flex-direction:column;gap:1px;min-width:132px}
-.benchmark-copy strong{font-size:11px;color:#263650;letter-spacing:.03em}
-.benchmark-copy small{font-size:9px;color:#71809a;font-weight:800}
-.benchmark-control input{width:91px;min-width:75px;padding:8px 9px;border:1px solid #cbd5e3;border-radius:7px;background:#fff;color:#24324a;font-size:13px;font-weight:800;text-transform:none}
-.benchmark-percent{font-size:13px;font-weight:900;color:#263650;margin-left:-5px}
-.benchmark-control button{border:0;border-radius:7px;padding:9px 11px;background:#f4bd20;color:#263650;font-size:10px;font-weight:900;cursor:pointer;white-space:nowrap}
-.benchmark-feedback{flex-basis:100%;font-size:10px;color:#62728b;font-weight:800;padding-left:2px}
 .data-integrity-note{margin:9px 0 12px;padding:10px 13px;border-left:4px solid #d39b14;background:#fff8e5;color:#5d4a1a;border-radius:7px;font-size:11px;line-height:1.45;font-weight:700}
-@media(max-width:900px){.benchmark-control{flex:1 1 100%;order:4}.benchmark-feedback{font-size:9px}}
-@media(max-width:560px){.benchmark-copy{min-width:118px}.benchmark-control input{width:80px}.benchmark-control button{padding:8px}}
 
 </style></head><body>
 <header><div class="brand"><div class="logo">UNI</div><div><h1>Painel de Rematrícula Bonificada • 2027/1</h1><div class="sub">Acompanhamento das respostas por operação, estado e polo</div></div></div>
 <nav class="tabs"><button class="tab active" data-view="geral">Visão geral</button><button class="tab" data-view="diagnostico">DIAGNÓSTICO E OPORTUNIDADES</button><button class="tab" data-view="evolucao">EVOLUÇÃO DIÁRIA</button><button class="tab" data-view="dados">Consulta de polos</button></nav></header>
 <main>
 <div class="toolbar"><label>CONSULTA POR OPERAÇÃO</label><div class="switch" id="ops"><button class="active" data-op="TODAS">OPERAÇÕES PRÓPRIAS</button><button data-op="OP I">Operação I</button><button data-op="OP II">Operação II</button></div>
-<div class="benchmark-control" id="benchmarkControl">
-  <div class="benchmark-copy"><strong>MÉDIA UNIASSELVI</strong><small id="benchmarkScope">REFERÊNCIA • OPERAÇÕES PRÓPRIAS</small></div>
-  <input id="benchmarkInput" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 70,00" aria-label="Média percentual da UNIASSELVI">
-  <span class="benchmark-percent">%</span>
-  <button type="button" id="saveBenchmark">SALVAR MÉDIA</button>
-  <small id="benchmarkFeedback" class="benchmark-feedback">INFORME A MÉDIA DE REFERÊNCIA</small>
-</div>
 <label for="poloFilter">POLO</label><select id="poloFilter" class="select"><option value="TODOS">TODOS OS POLOS</option></select>
 <input id="search" class="search" list="poloOptions" autocomplete="off" placeholder="Buscar polo ou código..."><datalist id="poloOptions"></datalist><span class="hint">Ranking calculado pela porcentagem de respostas SIM</span></div>
 <section id="view-geral"><div class="diagnosis-nav-cue">NOVA ÁREA DISPONÍVEL: CLIQUE EM <strong>DIAGNÓSTICO E OPORTUNIDADES</strong> PARA VER OS PRINCIPAIS GAPS, ESTADOS E POLOS PRIORITÁRIOS.</div>
@@ -308,43 +291,6 @@ function refreshPoloFilter(){
 refreshPoloOptions();refreshPoloFilter();
 function filtered(){return DATA.filter(x=>(operation==='TODAS'||x.operacao===operation)&&(selectedPolo==='TODOS'||x.nome===selectedPolo)&&(`${x.nome} ${x.codigo}`.toLowerCase().includes(query.toLowerCase())));}
 function totals(a){return a.reduce((s,x)=>({base:s.base+x.base,sim:s.sim+x.sim,nao:s.nao+x.nao,decidir:s.decidir+x.decidir,nao_resp:s.nao_resp+x.nao_resp}),{base:0,sim:0,nao:0,decidir:0,nao_resp:0});}
-const BENCHMARK_STORAGE_KEY='uniasselvi_rematricula_2027_1_benchmark_by_operation_v1';
-function readBenchmarks(){try{return JSON.parse(localStorage.getItem(BENCHMARK_STORAGE_KEY)||'{}')||{};}catch(e){return {};}}
-function renderBenchmarkControl(){
- const input=document.getElementById('benchmarkInput');
- const scope=document.getElementById('benchmarkScope');
- const feedback=document.getElementById('benchmarkFeedback');
- if(!input||!scope||!feedback)return;
- const saved=readBenchmarks();
- const value=saved[operation];
- const scopeName=operation==='TODAS'?'OPERAÇÕES PRÓPRIAS':operation==='OP I'?'OPERAÇÃO I':'OPERAÇÃO II';
- scope.textContent='REFERÊNCIA • '+scopeName;
- input.value=value===undefined?'':String(value).replace('.',',');
- const t=totals(filtered());
- if(value===undefined||value===null||value===''){
-  feedback.textContent='SEM MÉDIA CADASTRADA NESTA VISÃO';
- }else{
-  const current=t.base?t.sim/t.base*100:0;
-  const diff=current-Number(value);
-  const signed=(diff>0?'+':'')+diff.toFixed(2).replace('.',',')+' P.P.';
-  feedback.textContent='TAXA ATUAL '+current.toFixed(2).replace('.',',')+'% • '+signed+(diff>=0?' ACIMA DA MÉDIA':' ABAIXO DA MÉDIA');
- }
-}
-function saveBenchmark(){
- const input=document.getElementById('benchmarkInput');
- const feedback=document.getElementById('benchmarkFeedback');
- const raw=(input.value||'').trim().replace(',','.');
- const value=Number(raw);
- if(raw===''||!Number.isFinite(value)||value<0||value>100){
-  feedback.textContent='INFORME UM PERCENTUAL ENTRE 0 E 100';
-  input.focus();return;
- }
- const saved=readBenchmarks();
- saved[operation]=Math.round(value*100)/100;
- try{localStorage.setItem(BENCHMARK_STORAGE_KEY,JSON.stringify(saved));}
- catch(e){feedback.textContent='NÃO FOI POSSÍVEL SALVAR NESTE NAVEGADOR';return;}
- renderBenchmarkControl();
-}
 function kpi(label,value,note,cls=''){return `<div class="kpi ${cls}"><div class="label">${label}</div><div class="value">${value}</div><div class="note">${note}</div></div>`}
 function addTotals(a,b){
  return {base:a.base+b.base,sim:a.sim+b.sim,nao:a.nao+b.nao,decidir:a.decidir+b.decidir,nao_resp:a.nao_resp+b.nao_resp};
@@ -636,9 +582,7 @@ function calculateDailyEvolution(){renderHistory();}function recordDailyHistory(
  renderHistory();
 }
 
-function render(){let a=filtered();renderKpis(a);renderBenchmarkControl();renderRanks();renderStates();document.querySelectorAll('[data-projection]').forEach(updateProjectionPanel);renderTable();renderDiagnosis();}
-document.getElementById('saveBenchmark').addEventListener('click',saveBenchmark);
-document.getElementById('benchmarkInput').addEventListener('keydown',e=>{if(e.key==='Enter')saveBenchmark();});
+function render(){let a=filtered();renderKpis(a);renderRanks();renderStates();document.querySelectorAll('[data-projection]').forEach(updateProjectionPanel);renderTable();renderDiagnosis();}
 ops.addEventListener('click',e=>{let b=e.target.closest('button[data-op]');if(!b)return;operation=b.dataset.op;ops.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));refreshPoloFilter();render()});
 function handleProjectionDateChange(e){
  const input=e.target.closest('input[data-proj-field]');
